@@ -62,6 +62,12 @@ export default async function Page() {
                             SOLAR 3D
                         </Link>
                         <Link 
+                            href="/gusu-3d" 
+                            className="hidden md:inline-flex text-[10px] font-black tracking-widest uppercase px-3 sm:px-5 py-2 rounded-full bg-[#c6362c]/90 text-[#fff3de] hover:bg-[#3fc1c0] hover:text-[#0f1115] transition-all shadow-sm"
+                        >
+                            GUSU 3D
+                        </Link>
+                        <Link 
                             href="/reports" 
                             className="text-[10px] font-black tracking-widest uppercase px-3 sm:px-5 py-2 rounded-full bg-white/10 text-white hover:bg-[#3fc1c0] transition-all shadow-sm"
                         >
@@ -81,6 +87,9 @@ export default async function Page() {
                     </Link>
                     <Link href="/solar-system" className="shrink-0 text-[10px] font-black tracking-widest uppercase px-3 py-2 rounded-full bg-white/10 text-white">
                         SOLAR 3D
+                    </Link>
+                    <Link href="/gusu-3d" className="shrink-0 text-[10px] font-black tracking-widest uppercase px-3 py-2 rounded-full bg-[#c6362c]/90 text-[#fff3de]">
+                        GUSU 3D
                     </Link>
                     <Link href="/reports" className="shrink-0 text-[10px] font-black tracking-widest uppercase px-3 py-2 rounded-full bg-white/10 text-white">
                         REPORTS
