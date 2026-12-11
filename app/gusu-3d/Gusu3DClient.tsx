@@ -30,7 +30,10 @@ const GUSU_CONFIG: ShadowboxConfig = {
   badgeFieldLabel: "节气题签",
   badgeDefault: "冬至 · 岁朝清供",
   inspectorModalTitle: "Nano Banana 3 · 原生 RGBA 拆层透视对照",
-  siblingLink: { href: "/dunhuang-3d", label: "前往《敦煌飞天》 ↗" },
+  seriesLinks: [
+    { href: "/dunhuang-3d", label: "敦煌飞天" },
+    { href: "/yingxian-3d", label: "应县木塔" },
+  ],
   layers: [
     {
       src: "/gusu-3d/layer5_sky_moon.jpg",

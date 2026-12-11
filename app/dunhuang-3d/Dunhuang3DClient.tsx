@@ -30,7 +30,10 @@ const DUNHUANG_CONFIG: ShadowboxConfig = {
   badgeFieldLabel: "敦煌题签",
   badgeDefault: "敦煌 · 飞天献瑞",
   inspectorModalTitle: "Nano Banana 3 · 敦煌原生 RGBA 拆层透视对照",
-  siblingLink: { href: "/gusu-3d", label: "前往《姑苏冬雪》 ↗" },
+  seriesLinks: [
+    { href: "/gusu-3d", label: "姑苏冬雪" },
+    { href: "/yingxian-3d", label: "应县木塔" },
+  ],
   layers: [
     {
       src: "/dunhuang-3d/layer5_sky_moon.jpg",

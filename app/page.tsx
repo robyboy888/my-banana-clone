@@ -74,6 +74,12 @@ export default async function Page() {
                             DUNHUANG 3D
                         </Link>
                         <Link 
+                            href="/yingxian-3d" 
+                            className="hidden md:inline-flex text-[10px] font-black tracking-widest uppercase px-3 sm:px-5 py-2 rounded-full bg-[#8d5228]/95 text-[#ffebd0] hover:bg-[#3fc1c0] hover:text-[#0f1115] transition-all shadow-sm"
+                        >
+                            YINGXIAN 3D
+                        </Link>
+                        <Link 
                             href="/reports" 
                             className="text-[10px] font-black tracking-widest uppercase px-3 sm:px-5 py-2 rounded-full bg-white/10 text-white hover:bg-[#3fc1c0] transition-all shadow-sm"
                         >
@@ -99,6 +105,9 @@ export default async function Page() {
                     </Link>
                     <Link href="/dunhuang-3d" className="shrink-0 text-[10px] font-black tracking-widest uppercase px-3 py-2 rounded-full bg-[#c98a38]/90 text-[#fff6df]">
                         DUNHUANG 3D
+                    </Link>
+                    <Link href="/yingxian-3d" className="shrink-0 text-[10px] font-black tracking-widest uppercase px-3 py-2 rounded-full bg-[#8d5228]/95 text-[#ffebd0]">
+                        YINGXIAN 3D
                     </Link>
                     <Link href="/reports" className="shrink-0 text-[10px] font-black tracking-widest uppercase px-3 py-2 rounded-full bg-white/10 text-white">
                         REPORTS

@@ -969,3 +969,174 @@
   background: #48d6c7;
   box-shadow: 0 0 8px #48d6c7;
 }
+
+
+.gusu-shell[data-theme="yingxian"] {
+  --gold: #eab96f;
+  --gold-bright: #ffe5b4;
+  --vermilion: #a84f26;
+  --border-subtle: rgba(234, 185, 111, 0.24);
+  --border-gold: rgba(234, 185, 111, 0.56);
+  background: radial-gradient(circle at 50% 42%, #192237 0%, #0b101b 65%, #05070c 100%);
+}
+
+.gusu-shell[data-theme="yingxian"] .gusu-seal-mark {
+  background: linear-gradient(135deg, #8b4721, #4f2511);
+  border-color: rgba(242, 200, 128, 0.65);
+  box-shadow: 0 4px 18px rgba(168, 79, 38, 0.48);
+  color: #ffebd0;
+}
+
+.gusu-shell[data-theme="yingxian"] .gusu-ambient-halo {
+  background: radial-gradient(
+    circle at 50% 46%,
+    rgba(235, 162, 72, 0.22),
+    rgba(48, 78, 128, 0.14) 55%,
+    transparent 76%
+  );
+}
+
+.gusu-shell[data-theme="yingxian"] .gusu-box-backplate {
+  background: linear-gradient(145deg, #241914, #0e0b0a);
+  border-color: rgba(234, 185, 111, 0.45);
+}
+
+.gusu-shell[data-theme="yingxian"] .gusu-box-wall {
+  background: linear-gradient(90deg, #4b2b19, #22140d 50%, #4b2b19);
+  border-color: rgba(234, 185, 111, 0.34);
+}
+
+.gusu-shell[data-theme="yingxian"] .gusu-wall-top,
+.gusu-shell[data-theme="yingxian"] .gusu-wall-bottom {
+  background: linear-gradient(180deg, #3e2315, #180f0a);
+}
+
+.gusu-shell[data-theme="yingxian"] .gusu-dock-btn.active {
+  background: linear-gradient(135deg, rgba(168, 79, 38, 0.92), rgba(105, 44, 18, 0.94));
+}
+
+.gusu-shell[data-theme="yingxian"] .gusu-hud-chip .dot {
+  background: #eab96f;
+  box-shadow: 0 0 8px #eab96f;
+}
+
+.gusu-series-pills {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  flex-wrap: wrap;
+}
+
+.gusu-flow-video-stage {
+  position: relative;
+  width: min(82vw, 1080px);
+  max-height: 70vh;
+  aspect-ratio: 16 / 9;
+  border-radius: 12px;
+  overflow: hidden;
+  border: 2px solid var(--border-gold);
+  box-shadow: 0 36px 90px rgba(0, 0, 0, 0.85), 0 0 50px rgba(234, 185, 111, 0.16);
+  background: #070a10;
+  transform-style: preserve-3d;
+  will-change: transform;
+}
+
+.gusu-flow-video-stage video {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  display: block;
+}
+
+.gusu-flow-video-badge {
+  position: absolute;
+  top: 14px;
+  left: 16px;
+  z-index: 4;
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 6px 12px;
+  border-radius: 999px;
+  background: rgba(11, 16, 26, 0.78);
+  border: 1px solid rgba(234, 185, 111, 0.48);
+  color: var(--gold-bright);
+  font-size: 11.5px;
+  backdrop-filter: blur(8px);
+}
+
+.gusu-flow-video-badge .live-dot {
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: #48e5a7;
+  box-shadow: 0 0 8px #48e5a7;
+}
+
+.gusu-flow-subtitle-bar {
+  position: absolute;
+  left: 24px;
+  right: 24px;
+  bottom: 18px;
+  z-index: 4;
+  padding: 12px 18px;
+  border-radius: 12px;
+  background: rgba(10, 14, 22, 0.8);
+  border: 1px solid rgba(234, 185, 111, 0.34);
+  backdrop-filter: blur(10px);
+  color: #f6efe0;
+}
+
+.gusu-flow-subtitle-bar strong {
+  display: block;
+  font-family: var(--font-serif);
+  font-size: 15px;
+  color: var(--gold-bright);
+  margin-bottom: 3px;
+}
+
+.gusu-flow-subtitle-bar span {
+  font-size: 12.5px;
+  line-height: 1.5;
+  color: #d6dde9;
+}
+
+@keyframes bellWave {
+  0% {
+    transform: translate(-50%, -50%) scale(0.95) rotate(-8deg);
+    box-shadow: 0 0 0 0 rgba(234, 185, 111, 0.85);
+  }
+  35% {
+    transform: translate(-50%, -50%) scale(1.16) rotate(8deg);
+    box-shadow: 0 0 20px 8px rgba(234, 185, 111, 0.35);
+  }
+  70% {
+    transform: translate(-50%, -50%) scale(1.06) rotate(-5deg);
+  }
+  100% {
+    transform: translate(-50%, -50%) scale(1) rotate(0deg);
+    box-shadow: 0 0 0 18px rgba(234, 185, 111, 0);
+  }
+}
+
+.gusu-hotspot.bell-ringing .gusu-hotspot-ring {
+  animation: bellWave 1.15s ease-out;
+  border-color: #ffe8a8;
+  background: rgba(234, 185, 111, 0.45);
+}
+
+.gusu-auto-tour-btn {
+  padding: 4px 10px;
+  border-radius: 999px;
+  border: 1px solid rgba(234, 185, 111, 0.48);
+  background: rgba(234, 185, 111, 0.14);
+  color: var(--gold-bright);
+  font-size: 11px;
+  cursor: pointer;
+  transition: all 0.2s ease;
+}
+
+.gusu-auto-tour-btn.running {
+  background: rgba(168, 79, 38, 0.88);
+  border-color: var(--gold-bright);
+}
