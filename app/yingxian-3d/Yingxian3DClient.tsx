@@ -37,6 +37,7 @@ const YINGXIAN_CONFIG: ShadowboxConfig = {
   seriesLinks: [
     { href: "/gusu-3d", label: "姑苏冬雪" },
     { href: "/dunhuang-3d", label: "敦煌飞天" },
+    { href: "/diy-lightbox", label: "恐龙木雕灯" },
   ],
   flowVideo: {
     src: "/yingxian-3d/flow_wallpaper.mp4",
