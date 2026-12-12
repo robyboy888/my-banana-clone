@@ -86,6 +86,12 @@ export default async function Page() {
                             DIY LIGHTBOX
                         </Link>
                         <Link 
+                            href="/beijing-metro" 
+                            className="hidden md:inline-flex text-[10px] font-black tracking-widest uppercase px-3 sm:px-5 py-2 rounded-full bg-gradient-to-r from-[#c8102e] to-[#0065b3] text-white hover:from-[#3fc1c0] hover:to-[#3fc1c0] hover:text-[#0f1115] transition-all shadow-sm"
+                        >
+                            BEIJING METRO 1:1
+                        </Link>
+                        <Link 
                             href="/reports" 
                             className="text-[10px] font-black tracking-widest uppercase px-3 sm:px-5 py-2 rounded-full bg-white/10 text-white hover:bg-[#3fc1c0] transition-all shadow-sm"
                         >
@@ -117,6 +123,9 @@ export default async function Page() {
                     </Link>
                     <Link href="/diy-lightbox" className="shrink-0 text-[10px] font-black tracking-widest uppercase px-3 py-2 rounded-full bg-[#3f7a4d]/95 text-[#ecfdf5]">
                         DIY LIGHTBOX
+                    </Link>
+                    <Link href="/beijing-metro" className="shrink-0 text-[10px] font-black tracking-widest uppercase px-3 py-2 rounded-full bg-gradient-to-r from-[#c8102e] to-[#0065b3] text-white">
+                        BEIJING METRO 1:1
                     </Link>
                     <Link href="/reports" className="shrink-0 text-[10px] font-black tracking-widest uppercase px-3 py-2 rounded-full bg-white/10 text-white">
                         REPORTS
