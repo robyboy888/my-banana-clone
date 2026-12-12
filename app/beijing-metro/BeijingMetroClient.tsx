@@ -3,44 +3,36 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import Link from 'next/link';
 import {
-  Activity,
   ArrowLeft,
   Bell,
+  ChevronLeft,
+  ChevronRight,
   Compass,
   DoorOpen,
   Eye,
   Gauge,
   HelpCircle,
+  Layers,
   Lightbulb,
   Map as MapIcon,
-  Radio,
-  Sparkles,
+  Maximize,
+  Pause,
+  Play,
+  Settings,
   TrainFront,
   User,
   Volume2,
   VolumeX,
+  X,
 } from 'lucide-react';
 import './beijing-metro.css';
 import type { BeijingSubwayDataset, CameraMode, MetroStation, QualityPreset, SimTrain } from './types/metro';
 import { getBeijingClockInfo, getBundledDataset, syncLiveBeijingFeed } from './sim/liveFeed';
 import { MetroScheduleEngine } from './sim/scheduleEngine';
-import { MetroWorldRenderer } from './render/worldRenderer';
+import { MetroWorldRenderer, type TimeOfDayMood } from './render/worldRenderer';
 import { MetroAudioEngine } from './audio/metroAudio';
 import { NetworkMapPanel } from './components/NetworkMapPanel';
 import { OperationsDrawer } from './components/OperationsDrawer';
-
-const NOTCH_LABELS: Record<number, string> = {
-  [-5]: 'EB 紧急',
-  [-4]: 'B4 强刹',
-  [-3]: 'B3 制动',
-  [-2]: 'B2 制动',
-  [-1]: 'B1 缓刹',
-  0: 'N 惰行',
-  1: 'P1 牵引',
-  2: 'P2 牵引',
-  3: 'P3 牵引',
-  4: 'P4 全力',
-};
 
 export default function BeijingMetroClient() {
   const viewportRef = useRef<HTMLDivElement | null>(null);
@@ -53,19 +45,31 @@ export default function BeijingMetroClient() {
 
   const [dataset, setDataset] = useState<BeijingSubwayDataset>(() => getBundledDataset());
   const [liveSyncStatus, setLiveSyncStatus] = useState<'syncing' | 'live' | 'snapshot'>('syncing');
-  const [clockInfo, setClockInfo] = useState(() => getBeijingClockInfo(0));
+  const [clockInfo, setClockInfo] = useState(() => ({
+    hours: 8,
+    minutes: 0,
+    seconds: 0,
+    secOfDay: 28800,
+    formatted: '--:--:--',
+    isRushHour: true,
+    isOperatingHours: true,
+  }));
   const [timeScale, setTimeScale] = useState(1);
+  const [paused, setPaused] = useState(false);
 
-  const [cameraMode, setCameraMode] = useState<CameraMode>('overview');
-  const [passengerPreset, setPassengerPreset] = useState<'window' | 'door' | 'aisle'>('window');
+  const [viewTab, setViewTab] = useState<'3d' | 'map'>('3d');
+  const [cameraMode, setCameraMode] = useState<CameraMode>('chase');
+  const [passengerPreset, setPassengerPreset] = useState<'window' | 'door' | 'aisle'>('aisle');
+  const [cabPreset, setCabPreset] = useState<'seat' | 'windscreen' | 'instruments'>('seat');
   const [selectedLineId, setSelectedLineId] = useState<string | null>('110100023110');
   const [focusedTrainId, setFocusedTrainId] = useState<string | null>(null);
-  const [mapExpanded, setMapExpanded] = useState(false);
-  const [showDrawer, setShowDrawer] = useState(true);
+  const [showLinePicker, setShowLinePicker] = useState(false);
+  const [showSettings, setShowSettings] = useState(false);
   const [showHelp, setShowHelp] = useState(false);
   const [soundOn, setSoundOn] = useState(false);
   const [voiceOn, setVoiceOn] = useState(true);
   const [quality, setQuality] = useState<QualityPreset>('ultra');
+  const [timeMood, setTimeMood] = useState<TimeOfDayMood>('dusk');
 
   const [hudTick, setHudTick] = useState(0);
   const [toastMsg, setToastMsg] = useState<string | null>(null);
@@ -78,6 +82,7 @@ export default function BeijingMetroClient() {
   };
 
   useEffect(() => {
+    setClockInfo(getBeijingClockInfo(0));
     const initialData = getBundledDataset();
     const audio = audioRef.current!;
     const engine = new MetroScheduleEngine(initialData, (ev) => {
@@ -93,7 +98,7 @@ export default function BeijingMetroClient() {
     if (!viewportRef.current) return;
     const renderer = new MetroWorldRenderer(viewportRef.current, initialData, engine, (pick) => {
       if (pick.type === 'train') {
-        boardTrain(pick.id, 'passenger');
+        boardTrain(pick.id, 'chase');
       } else if (pick.type === 'station') {
         const line = engine.linesById.get(pick.lineId);
         const st = line?.stations.find((s) => s.id === pick.id);
@@ -102,10 +107,17 @@ export default function BeijingMetroClient() {
     });
     rendererRef.current = renderer;
 
-    const line1Train = engine.trains.find((t) => t.lineId === '110100023110');
-    if (line1Train) {
-      setFocusedTrainId(line1Train.id);
-      renderer.setFocusTrain(line1Train.id);
+    // Start directly inside an iconic elevated dusk station/viaduct scene (Line 1/Batong elevated section or Line 13)!
+    const elevatedTrain =
+      engine.trains.find((t) => t.lineId === '110100023110' && t.worldY > 2) ??
+      engine.trains.find((t) => t.lineId === '110100033066' && t.worldY > 2) ??
+      engine.trains[0];
+
+    if (elevatedTrain) {
+      setSelectedLineId(elevatedTrain.lineId);
+      setFocusedTrainId(elevatedTrain.id);
+      renderer.setFocusTrain(elevatedTrain.id);
+      renderer.setCameraMode('chase');
     }
 
     syncLiveBeijingFeed(initialData).then(({ dataset: fresh, syncedLive }) => {
@@ -162,7 +174,7 @@ export default function BeijingMetroClient() {
     }
   };
 
-  const boardTrain = async (trainId: string, mode: 'passenger' | 'cab') => {
+  const boardTrain = async (trainId: string, mode: 'passenger' | 'cab' | 'chase') => {
     const engine = engineRef.current;
     const renderer = rendererRef.current;
     if (!engine || !renderer) return;
@@ -176,12 +188,14 @@ export default function BeijingMetroClient() {
       showToast(`已进入 ${tr.trainNumber}次 驾驶室 · W/S 加减速 · D 开关门 · Space 鸣笛`);
     } else {
       engine.releaseControl();
-      showToast(`已作为乘客登上 ${tr.trainNumber}次 列车`);
+      if (mode === 'passenger') showToast(`已作为乘客登上 ${tr.trainNumber}次 列车`);
     }
 
     setSelectedLineId(tr.lineId);
     setFocusedTrainId(trainId);
+    setViewTab('3d');
     setCameraMode(mode);
+    setShowLinePicker(false);
     renderer.setFocusTrain(trainId);
     renderer.setCameraMode(mode);
   };
@@ -211,6 +225,7 @@ export default function BeijingMetroClient() {
     }
 
     setSelectedLineId(lineId);
+    setViewTab('3d');
     if (bestTrain) {
       await ensureAudioOn();
       engine.releaseControl();
@@ -218,17 +233,37 @@ export default function BeijingMetroClient() {
       setCameraMode('platform');
       renderer.setFocusTrain(bestTrain.id);
       renderer.setCameraMode('platform', stIdx);
-      showToast(`已切换至 ${station.name} 站台候车视角`);
-    } else {
-      renderer.flyOverviewTo(station.x, station.z, 3500);
-      setCameraMode('overview');
+      showToast(`已跳转至 ${station.name} 站台候车视角`);
     }
+  };
+
+  const skipTrainToStation = (deltaDir: -1 | 1) => {
+    const engine = engineRef.current;
+    const renderer = rendererRef.current;
+    if (!engine || !renderer || !focusedTrainId) return;
+    const tr = engine.trains.find((t) => t.id === focusedTrainId);
+    if (!tr) return;
+    const track = engine.tracks.get(tr.lineId);
+    if (!track || track.stationPlacements.length === 0) return;
+
+    const n = track.stationPlacements.length;
+    const nextIdx = (tr.currentStationIdx + deltaDir * tr.direction + n) % n;
+    const targetPl = track.stationPlacements[nextIdx];
+    tr.distanceM = Math.max(0, Math.min(track.totalLengthM, targetPl.distanceM - tr.direction * 75));
+    tr.speedMps = 13.5;
+    tr.atStationIdx = null;
+    tr.doorState = 'closed';
+    tr.doorProgress = 0;
+    tr.currentStationIdx = nextIdx;
+    tr.nextStationIdx = nextIdx;
+    showToast(`正在驶向 ${targetPl.station.name}`);
   };
 
   const switchCameraMode = (mode: CameraMode) => {
     const renderer = rendererRef.current;
     const engine = engineRef.current;
     if (!renderer || !engine) return;
+    setViewTab(mode === 'overview' ? 'map' : '3d');
     if (mode !== 'overview' && !focusedTrainId) {
       const first = engine.trains[0];
       if (first) {
@@ -244,9 +279,7 @@ export default function BeijingMetroClient() {
     let targetStIdx: number | undefined;
     if (mode === 'platform' && focusedTrainId) {
       const tr = engine.trains.find((t) => t.id === focusedTrainId);
-      if (tr) {
-        targetStIdx = tr.atStationIdx ?? tr.nextStationIdx;
-      }
+      if (tr) targetStIdx = tr.atStationIdx ?? tr.nextStationIdx;
     }
     setCameraMode(mode);
     renderer.setCameraMode(mode, targetStIdx);
@@ -255,6 +288,10 @@ export default function BeijingMetroClient() {
   useEffect(() => {
     const onKeyDown = (e: KeyboardEvent) => {
       if (e.target instanceof HTMLInputElement || e.target instanceof HTMLTextAreaElement) return;
+      if (e.key === 'm' || e.key === 'M') {
+        setViewTab((v) => (v === '3d' ? 'map' : '3d'));
+        return;
+      }
       const engine = engineRef.current;
       if (!engine || !focusedTrainId) return;
       const train = engine.trains.find((t) => t.id === focusedTrainId);
@@ -303,192 +340,282 @@ export default function BeijingMetroClient() {
 
   const speedKmh = focusedTrain ? Math.round(focusedTrain.speedMps * 3.6) : 0;
   const limitKmh = focusedTrain ? Math.round(focusedTrain.targetSpeedMps * 3.6) : 80;
+  const activeStationLabel =
+    focusedTrain?.atStationIdx !== null && focusedTrain?.atStationIdx !== undefined
+      ? focusedTrack?.stationPlacements[focusedTrain.atStationIdx]?.station.name
+      : nextStationPl?.station.name ?? '北京地铁';
+
+  const progressRatio = Math.max(0.06, Math.min(1, 1 - distToNextM / 1400));
 
   return (
     <div className="bj-metro-root" style={{ position: 'relative' }}>
+      {/* Fullscreen 1:1 Photorealistic Three.js Viewport */}
       <div ref={viewportRef} style={{ position: 'absolute', inset: 0 }} />
 
-      {/* Top Operations HUD Bar */}
-      <header
-        className="glass-panel"
-        style={{
-          position: 'fixed',
-          top: 12,
-          left: 16,
-          right: 16,
-          height: 46,
-          borderRadius: 13,
-          padding: '0 14px',
-          display: 'flex',
-          alignItems: 'center',
-          justifyContent: 'space-between',
-          zIndex: 40,
-        }}
-      >
-        <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
-          <Link href="/" className="hud-btn" style={{ padding: '4px 9px', fontSize: 11 }}>
-            <ArrowLeft size={13} />
-            返回首页
-          </Link>
-
-          <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
-            <div
-              style={{
-                width: 26,
-                height: 26,
-                borderRadius: 7,
-                background: 'linear-gradient(135deg, #c8102e, #0065b3)',
-                display: 'grid',
-                placeItems: 'center',
-                fontWeight: 900,
-                fontSize: 13,
-              }}
-            >
-              京
-            </div>
-            <div>
-              <div style={{ fontSize: 13, fontWeight: 800, letterSpacing: '0.02em', whiteSpace: 'nowrap' }}>
-                北京地铁 1:1 全网实时仿真
-              </div>
-              <div style={{ fontSize: 10, color: '#94a3b8', whiteSpace: 'nowrap' }}>
-                BEIJING SUBWAY · 27 LINES · {dataset.uniqueStationCount} STATIONS
-              </div>
-            </div>
-          </div>
-
+      {/* Top-Left Brand + Line/Train Picker Trigger */}
+      <div style={{ position: 'fixed', top: 14, left: 16, display: 'flex', alignItems: 'center', gap: 8, zIndex: 45 }}>
+        <Link href="/" className="glass-panel hud-btn" style={{ padding: '7px 11px', borderRadius: 99 }}>
+          <ArrowLeft size={13} />
+          首页
+        </Link>
+        <div
+          className="glass-panel"
+          style={{
+            display: 'flex',
+            alignItems: 'center',
+            gap: 8,
+            padding: '5px 12px 5px 6px',
+            borderRadius: 99,
+          }}
+        >
           <div
-            className="glass-pill tabular-nums"
             style={{
-              display: 'flex',
-              alignItems: 'center',
-              gap: 8,
-              padding: '4px 10px',
+              width: 26,
+              height: 26,
               borderRadius: 99,
-              fontSize: 11,
-              whiteSpace: 'nowrap',
+              background: 'linear-gradient(135deg, #c8102e, #0065b3)',
+              display: 'grid',
+              placeItems: 'center',
+              fontWeight: 900,
+              fontSize: 13,
+              color: '#fff',
             }}
           >
-            <Radio size={12} color={liveSyncStatus === 'live' ? '#4ade80' : '#38bdf8'} />
-            <span>北京时间 {clockInfo.formatted}</span>
-            <span style={{ color: clockInfo.isRushHour ? '#fb923c' : '#4ade80', fontWeight: 700 }}>
-              {clockInfo.isRushHour ? '高峰行车间隔' : '平峰行车间隔'}
-            </span>
-            <span style={{ color: '#64748b' }}>|</span>
-            <span style={{ color: '#cbd5e1' }}>
-              {liveSyncStatus === 'live' ? '实时路网+时刻表已同步' : '实时时刻表+CBTC运行推演'}
-            </span>
+            京
           </div>
+          <span style={{ fontSize: 14, fontWeight: 800, letterSpacing: '-0.01em' }}>北京地铁 1:1</span>
         </div>
 
-        <div style={{ display: 'flex', alignItems: 'center', gap: 6 }}>
-          <div className="glass-pill tabular-nums" style={{ padding: '4px 10px', borderRadius: 8, fontSize: 11, color: '#7dd3fc', whiteSpace: 'nowrap' }}>
-            <Activity size={12} style={{ verticalAlign: '-2px', marginRight: 5 }} />
-            在线 {trains.length} 列
-          </div>
+        <button
+          className={`glass-panel hud-btn ${showLinePicker ? 'active' : ''}`}
+          style={{ padding: '7px 13px', borderRadius: 99 }}
+          onClick={() => setShowLinePicker((v) => !v)}
+        >
+          <Layers size={13} />
+          选线/选车 ({trains.length}列)
+        </button>
+      </div>
 
+      {/* Top-Center View Switcher Pill + Active Station Name */}
+      <div
+        style={{
+          position: 'fixed',
+          top: 14,
+          left: '50%',
+          transform: 'translateX(-50%)',
+          display: 'flex',
+          flexDirection: 'column',
+          alignItems: 'center',
+          gap: 8,
+          zIndex: 45,
+        }}
+      >
+        <div className="glass-panel" style={{ display: 'flex', padding: 4, borderRadius: 99, gap: 4 }}>
           <button
             className="hud-btn"
-            style={{ whiteSpace: 'nowrap' }}
+            style={{
+              borderRadius: 99,
+              padding: '5px 14px',
+              background: viewTab === '3d' ? '#f8fafc' : 'transparent',
+              color: viewTab === '3d' ? '#090e1a' : '#cbd5e1',
+              border: 'none',
+            }}
             onClick={() => {
-              const next = timeScale === 1 ? 3 : 1;
-              setTimeScale(next);
-              if (engineRef.current) engineRef.current.timeScale = next;
+              setViewTab('3d');
+              if (cameraMode === 'overview') switchCameraMode('chase');
             }}
           >
-            {timeScale}x 速
+            <TrainFront size={13} />
+            3D 实景
           </button>
-
           <button
-            className={`hud-btn ${soundOn ? 'active' : 'warn'}`}
-            style={{ whiteSpace: 'nowrap' }}
+            className="hud-btn"
+            style={{
+              borderRadius: 99,
+              padding: '5px 14px',
+              background: viewTab === 'map' ? '#f8fafc' : 'transparent',
+              color: viewTab === 'map' ? '#090e1a' : '#cbd5e1',
+              border: 'none',
+            }}
+            onClick={() => setViewTab('map')}
+          >
+            <MapIcon size={13} />
+            全网地图
+          </button>
+        </div>
+
+        {viewTab === '3d' && (
+          <div
+            className="glass-panel"
+            style={{
+              padding: '4px 14px',
+              borderRadius: 99,
+              fontSize: 12,
+              fontWeight: 700,
+              color: '#f1f5f9',
+            }}
+          >
+            {activeStationLabel}
+          </div>
+        )}
+      </div>
+
+      {/* Top-Right Live Traffic Clock + Audio / Settings / Fullscreen */}
+      <div style={{ position: 'fixed', top: 14, right: 16, display: 'flex', alignItems: 'center', gap: 8, zIndex: 45 }}>
+        <div
+          className="glass-panel tabular-nums"
+          style={{
+            display: 'flex',
+            alignItems: 'center',
+            gap: 8,
+            padding: '7px 13px',
+            borderRadius: 99,
+            fontSize: 12,
+            fontWeight: 600,
+          }}
+        >
+          <span
+            style={{
+              width: 7,
+              height: 7,
+              borderRadius: 99,
+              background: liveSyncStatus === 'live' ? '#22c55e' : '#38bdf8',
+              boxShadow: `0 0 8px ${liveSyncStatus === 'live' ? '#22c55e' : '#38bdf8'}`,
+            }}
+          />
+          <span>{liveSyncStatus === 'live' ? '实时路网' : '时刻表推演'}</span>
+          <span style={{ color: '#94a3b8' }}>{clockInfo.formatted}</span>
+        </div>
+
+        <div className="glass-panel" style={{ display: 'flex', alignItems: 'center', gap: 2, padding: '4px 6px', borderRadius: 99 }}>
+          <button
+            className="hud-btn"
+            style={{ border: 'none', background: soundOn ? 'rgba(56,189,248,0.22)' : 'transparent', padding: '5px 8px', borderRadius: 99 }}
             onClick={async () => {
               const next = !soundOn;
               if (audioRef.current) await audioRef.current.setEnabled(next);
               setSoundOn(next);
             }}
+            title={soundOn ? '静音' : '开启真实地铁音效'}
           >
-            {soundOn ? <Volume2 size={14} /> : <VolumeX size={14} />}
-            {soundOn ? '声效已开启' : '开启真实声效'}
+            {soundOn ? <Volume2 size={14} color="#38bdf8" /> : <VolumeX size={14} />}
           </button>
-
-          <button
-            className={`hud-btn ${voiceOn ? 'active' : ''}`}
-            style={{ whiteSpace: 'nowrap' }}
-            onClick={() => {
-              const next = !voiceOn;
-              setVoiceOn(next);
-              if (audioRef.current) audioRef.current.voiceAnnouncements = next;
-            }}
-          >
-            报站
-          </button>
-
           <button
             className="hud-btn"
-            style={{ whiteSpace: 'nowrap' }}
-            onClick={() => {
-              const order: QualityPreset[] = ['ultra', 'high', 'balanced'];
-              const next = order[(order.indexOf(quality) + 1) % order.length];
-              setQuality(next);
-              rendererRef.current?.setQuality(next);
-            }}
+            style={{ border: 'none', background: showSettings ? 'rgba(56,189,248,0.22)' : 'transparent', padding: '5px 8px', borderRadius: 99 }}
+            onClick={() => setShowSettings((v) => !v)}
+            title="画质与天色设置"
           >
-            <Sparkles size={13} />
-            {quality === 'ultra' ? '极致画质' : quality === 'high' ? '高清' : '流畅'}
+            <Settings size={14} />
           </button>
-
-          <button className={`hud-btn ${showDrawer ? 'active' : ''}`} style={{ whiteSpace: 'nowrap' }} onClick={() => setShowDrawer((v) => !v)}>
-            <MapIcon size={13} />
-            线路列表
+          <button
+            className="hud-btn"
+            style={{ border: 'none', background: showHelp ? 'rgba(56,189,248,0.22)' : 'transparent', padding: '5px 8px', borderRadius: 99 }}
+            onClick={() => setShowHelp((v) => !v)}
+            title="操作说明"
+          >
+            <HelpCircle size={14} />
           </button>
-
-          <button className={`hud-btn ${showHelp ? 'active' : ''}`} onClick={() => setShowHelp((v) => !v)}>
-            <HelpCircle size={13} />
+          <button
+            className="hud-btn"
+            style={{ border: 'none', background: 'transparent', padding: '5px 8px', borderRadius: 99 }}
+            onClick={() => {
+              if (!document.fullscreenElement) document.documentElement.requestFullscreen?.();
+              else document.exitFullscreen?.();
+            }}
+            title="全屏"
+          >
+            <Maximize size={14} />
           </button>
         </div>
-      </header>
+      </div>
 
-      {showDrawer && (
+      {/* Collapsible 27-Line & Train Selector Drawer */}
+      {showLinePicker && (
         <OperationsDrawer
           dataset={dataset}
           trains={trains}
           selectedLineId={selectedLineId}
           focusedTrainId={focusedTrainId}
           onSelectLine={(lineId) => setSelectedLineId(lineId)}
-          onBoardTrain={boardTrain}
+          onBoardTrain={(tid, mode) => boardTrain(tid, mode)}
         />
       )}
 
-      <NetworkMapPanel
-        dataset={dataset}
-        trains={trains}
-        selectedLineId={selectedLineId}
-        focusedTrainId={focusedTrainId}
-        expanded={mapExpanded}
-        onToggleExpand={() => setMapExpanded((v) => !v)}
-        onSelectLine={(lineId) => setSelectedLineId(lineId)}
-        onBoardTrain={boardTrain}
-        onJumpToStation={jumpToStation}
-      />
-
-      {toastMsg && (
+      {/* Settings Popover (Quality, Time-of-day Sky, Voice) */}
+      {showSettings && (
         <div
           className="glass-panel"
           style={{
             position: 'fixed',
-            top: 70,
-            left: '50%',
-            transform: 'translateX(-50%)',
-            padding: '8px 16px',
-            borderRadius: 99,
+            top: 64,
+            right: 16,
+            width: 270,
+            padding: 14,
+            borderRadius: 14,
+            zIndex: 60,
+            display: 'flex',
+            flexDirection: 'column',
+            gap: 10,
             fontSize: 12,
-            fontWeight: 600,
-            color: '#7dd3fc',
-            borderColor: 'rgba(56,189,248,0.45)',
-            zIndex: 50,
           }}
         >
-          {toastMsg}
+          <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
+            <strong>渲染与环境设置</strong>
+            <button onClick={() => setShowSettings(false)} style={{ background: 'none', border: 'none', color: '#94a3b8', cursor: 'pointer' }}>
+              <X size={14} />
+            </button>
+          </div>
+          <div>
+            <div style={{ color: '#94a3b8', marginBottom: 4 }}>画质 / 阴影 / 泛光</div>
+            <div style={{ display: 'flex', gap: 4 }}>
+              {(['ultra', 'high', 'balanced'] as const).map((q) => (
+                <button
+                  key={q}
+                  className={`hud-btn ${quality === q ? 'active' : ''}`}
+                  style={{ flex: 1, justifyContent: 'center', padding: '4px 0', fontSize: 11 }}
+                  onClick={() => {
+                    setQuality(q);
+                    rendererRef.current?.setQuality(q);
+                  }}
+                >
+                  {q === 'ultra' ? 'Ultra' : q === 'high' ? 'High' : 'Eco'}
+                </button>
+              ))}
+            </div>
+          </div>
+          <div>
+            <div style={{ color: '#94a3b8', marginBottom: 4 }}>地面/高架时段天色</div>
+            <div style={{ display: 'flex', gap: 4 }}>
+              {(['dusk', 'day', 'night'] as const).map((m) => (
+                <button
+                  key={m}
+                  className={`hud-btn ${timeMood === m ? 'active' : ''}`}
+                  style={{ flex: 1, justifyContent: 'center', padding: '4px 0', fontSize: 11 }}
+                  onClick={() => {
+                    setTimeMood(m);
+                    rendererRef.current?.setTimeMood(m);
+                  }}
+                >
+                  {m === 'dusk' ? '黄昏' : m === 'day' ? '晴日' : '夜晚'}
+                </button>
+              ))}
+            </div>
+          </div>
+          <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
+            <span style={{ color: '#94a3b8' }}>中文语音报站</span>
+            <button
+              className={`hud-btn ${voiceOn ? 'active' : ''}`}
+              style={{ padding: '4px 10px', fontSize: 11 }}
+              onClick={() => {
+                const next = !voiceOn;
+                setVoiceOn(next);
+                if (audioRef.current) audioRef.current.voiceAnnouncements = next;
+              }}
+            >
+              {voiceOn ? '已开启' : '已关闭'}
+            </button>
+          </div>
         </div>
       )}
 
@@ -497,294 +624,375 @@ export default function BeijingMetroClient() {
           className="glass-panel"
           style={{
             position: 'fixed',
-            top: 68,
+            top: 64,
             right: 16,
-            width: 320,
-            padding: 16,
+            width: 310,
+            padding: 15,
             borderRadius: 14,
             zIndex: 60,
             fontSize: 12,
             lineHeight: 1.65,
           }}
         >
-          <strong style={{ fontSize: 14, color: '#38bdf8' }}>操作指南 · Controls</strong>
+          <strong style={{ fontSize: 13, color: '#38bdf8' }}>操控指南</strong>
           <ul style={{ margin: '8px 0 0', paddingLeft: 18, color: '#cbd5e1' }}>
-            <li><b>全网3D视图</b>：左键旋转，右键拖动平移，滚轮缩放，直接点击列车或车站。</li>
-            <li><b>车厢/驾驶室视角</b>：左键拖动环顾车厢与隧道四周。</li>
-            <li><b>自己驾驶列车</b>：<kbd>W</kbd>/<kbd>↑</kbd> 加推牵引，<kbd>S</kbd>/<kbd>↓</kbd> 制动减速。</li>
-            <li><b>站台开关车门</b>：停稳在站台后按 <kbd>D</kbd> 同步开启列车与屏蔽门。</li>
-            <li><b>鸣笛/灯光/ATO</b>：<kbd>Space</kbd> 鸣笛，<kbd>H</kbd> 切换远近光灯，<kbd>A</kbd> 切换 ATO。</li>
+            <li><b>镜头交互</b>：鼠标左键拖动环顾或旋转视角，滚轮缩放跟拍距离。</li>
+            <li><b>自己驾驶</b>：<kbd>W</kbd>/<kbd>↑</kbd> 加推牵引，<kbd>S</kbd>/<kbd>↓</kbd> 制动减速。</li>
+            <li><b>车门与鸣笛</b>：停站后按 <kbd>D</kbd> 开关车门（联动屏蔽门），<kbd>Space</kbd> 鸣笛，<kbd>H</kbd> 灯光，<kbd>A</kbd> 切换 ATO。</li>
+            <li><b>全网地图</b>：按 <kbd>M</kbd> 切换带真实街道底图的全网雷达。</li>
           </ul>
         </div>
       )}
 
-      <footer
-        style={{
-          position: 'fixed',
-          bottom: 14,
-          left: 16,
-          right: 16,
-          display: 'flex',
-          alignItems: 'flex-end',
-          justifyContent: 'space-between',
-          gap: 12,
-          pointerEvents: 'none',
-          zIndex: 35,
-        }}
-      >
-        {focusedTrain && focusedLine ? (
-          <div
-            className="glass-panel"
-            style={{
-              pointerEvents: 'auto',
-              borderRadius: 16,
-              padding: '12px 16px',
-              minWidth: 340,
-              maxWidth: 510,
-            }}
-          >
-            <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: 6 }}>
-              <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
-                <span
-                  style={{
-                    background: focusedLine.color,
-                    color: '#fff',
-                    padding: '2px 8px',
-                    borderRadius: 6,
-                    fontSize: 11,
-                    fontWeight: 800,
-                  }}
-                >
-                  {focusedLine.shortName}
-                </span>
-                <strong style={{ fontSize: 15 }}>{focusedTrain.trainNumber}次</strong>
-                <span style={{ fontSize: 11, color: '#94a3b8' }}>
-                  {focusedLine.rollingStock.model}
-                </span>
-              </div>
+      {toastMsg && (
+        <div
+          className="glass-panel"
+          style={{
+            position: 'fixed',
+            top: 102,
+            left: '50%',
+            transform: 'translateX(-50%)',
+            padding: '7px 16px',
+            borderRadius: 99,
+            fontSize: 12,
+            fontWeight: 600,
+            color: '#7dd3fc',
+            borderColor: 'rgba(56,189,248,0.45)',
+            zIndex: 55,
+          }}
+        >
+          {toastMsg}
+        </div>
+      )}
+
+      {/* Bottom-Left Compact Journey Progress Card */}
+      {viewTab === '3d' && focusedTrain && focusedLine && (
+        <div
+          className="glass-panel"
+          style={{
+            position: 'fixed',
+            left: 16,
+            bottom: 14,
+            width: 280,
+            borderRadius: 16,
+            padding: '12px 15px',
+            zIndex: 35,
+          }}
+        >
+          <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: 6 }}>
+            <div style={{ display: 'flex', alignItems: 'center', gap: 7 }}>
               <span
                 style={{
+                  background: focusedLine.color,
+                  color: '#fff',
+                  padding: '2px 7px',
+                  borderRadius: 99,
                   fontSize: 11,
-                  fontWeight: 700,
-                  color: focusedTrain.isPlayerDriven && !focusedTrain.atoEnabled ? '#fb923c' : '#4ade80',
+                  fontWeight: 800,
                 }}
               >
-                {focusedTrain.isPlayerDriven && !focusedTrain.atoEnabled ? '手动驾驶中' : 'ATO 自动运行'}
+                {focusedLine.shortName}
               </span>
+              <span style={{ fontSize: 12, fontWeight: 700, color: '#e2e8f0' }}>→ {terminalName}</span>
             </div>
-
-            <div style={{ display: 'flex', alignItems: 'baseline', justifyContent: 'space-between', marginBottom: 8 }}>
-              <div>
-                <div style={{ fontSize: 11, color: '#94a3b8' }}>开往 {terminalName}</div>
-                <div style={{ fontSize: 16, fontWeight: 800 }}>
-                  {focusedTrain.atStationIdx !== null
-                    ? `正在停靠：${focusedTrack?.stationPlacements[focusedTrain.atStationIdx]?.station.name}`
-                    : `下一站：${nextStationPl?.station.name ?? '—'}`}
-                  <span style={{ fontSize: 11, color: '#94a3b8', marginLeft: 6, fontWeight: 500 }}>
-                    {focusedTrain.atStationIdx !== null
-                      ? focusedTrack?.stationPlacements[focusedTrain.atStationIdx]?.station.enName
-                      : nextStationPl?.station.enName}
-                  </span>
-                </div>
-              </div>
-              <div className="tabular-nums" style={{ textAlign: 'right' }}>
-                <div style={{ fontSize: 22, fontWeight: 800, color: '#38bdf8', lineHeight: 1 }}>
-                  {speedKmh} <span style={{ fontSize: 11, color: '#94a3b8' }}>km/h</span>
-                </div>
-                <div style={{ fontSize: 11, color: '#facc15' }}>
-                  {focusedTrain.atStationIdx !== null
-                    ? `发车倒计时 ${Math.max(0, Math.ceil(focusedTrain.dwellTimerSec))}s`
-                    : `距下一站 ${Math.round(distToNextM)} m`}
-                </div>
-              </div>
-            </div>
-
-            <div style={{ display: 'flex', flexWrap: 'nowrap', gap: 5 }}>
-              <button
-                className={`hud-btn ${cameraMode === 'overview' ? 'active' : ''}`}
-                style={{ padding: '5px 9px', fontSize: 11, whiteSpace: 'nowrap' }}
-                onClick={() => switchCameraMode('overview')}
-              >
-                <Compass size={12} />
-                全网3D
-              </button>
-              <button
-                className={`hud-btn ${cameraMode === 'passenger' ? 'active' : ''}`}
-                style={{ padding: '5px 9px', fontSize: 11, whiteSpace: 'nowrap' }}
-                onClick={() => {
-                  ensureAudioOn();
-                  switchCameraMode('passenger');
-                }}
-              >
-                <User size={12} />
-                乘客上车
-              </button>
-              <button
-                className={`hud-btn ${cameraMode === 'cab' ? 'active' : 'warn'}`}
-                style={{ padding: '5px 9px', fontSize: 11, whiteSpace: 'nowrap' }}
-                onClick={() => {
-                  ensureAudioOn();
-                  switchCameraMode('cab');
-                }}
-              >
-                <Gauge size={12} />
-                驾驶列车
-              </button>
-              <button
-                className={`hud-btn ${cameraMode === 'platform' ? 'active' : ''}`}
-                style={{ padding: '5px 9px', fontSize: 11, whiteSpace: 'nowrap' }}
-                onClick={() => {
-                  ensureAudioOn();
-                  switchCameraMode('platform');
-                }}
-              >
-                <TrainFront size={12} />
-                站台候车
-              </button>
-              <button
-                className={`hud-btn ${cameraMode === 'chase' ? 'active' : ''}`}
-                style={{ padding: '5px 9px', fontSize: 11, whiteSpace: 'nowrap' }}
-                onClick={() => {
-                  ensureAudioOn();
-                  switchCameraMode('chase');
-                }}
-              >
-                <Eye size={12} />
-                外部跟拍
-              </button>
-            </div>
-
-            {cameraMode === 'passenger' && (
-              <div style={{ display: 'flex', gap: 6, marginTop: 8, paddingTop: 8, borderTop: '1px solid rgba(148,163,184,0.14)' }}>
-                <span style={{ fontSize: 11, color: '#94a3b8', alignSelf: 'center' }}>车厢视角：</span>
-                {(['window', 'door', 'aisle'] as const).map((p) => (
-                  <button
-                    key={p}
-                    className={`hud-btn ${passengerPreset === p ? 'active' : ''}`}
-                    style={{ padding: '3px 9px', fontSize: 11 }}
-                    onClick={() => {
-                      setPassengerPreset(p);
-                      if (rendererRef.current) rendererRef.current.passengerPreset = p;
-                    }}
-                  >
-                    {p === 'window' ? '靠窗座位' : p === 'door' ? '车门观景' : '车厢通道'}
-                  </button>
-                ))}
-              </div>
-            )}
+            <span className="tabular-nums" style={{ fontSize: 14, fontWeight: 800, color: '#f8fafc' }}>
+              {speedKmh} <span style={{ fontSize: 10, color: '#94a3b8' }}>km/h</span>
+            </span>
           </div>
-        ) : (
-          <div className="glass-panel" style={{ pointerEvents: 'auto', padding: '10px 16px', borderRadius: 14, fontSize: 12 }}>
-            在3D地图或右侧雷达中点击任意一列地铁列车，即可上车体验或接管驾驶。
+
+          <div style={{ fontSize: 10, fontWeight: 700, color: '#94a3b8', letterSpacing: '0.05em', textTransform: 'uppercase' }}>
+            {focusedTrain.atStationIdx !== null ? 'AT STATION · 停站中' : 'NEXT STATION · 下一站'}
           </div>
-        )}
+          <div style={{ fontSize: 18, fontWeight: 800, marginBottom: 8 }}>
+            {activeStationLabel}
+          </div>
 
-        {focusedTrain && (cameraMode === 'cab' || focusedTrain.isPlayerDriven) && (
-          <div
-            className="glass-panel"
-            style={{
-              pointerEvents: 'auto',
-              borderRadius: 16,
-              padding: '12px 16px',
-              display: 'flex',
-              flexDirection: 'column',
-              gap: 8,
-              minWidth: 380,
-            }}
-          >
-            <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', fontSize: 12 }}>
-              <span style={{ fontWeight: 700, color: '#fb923c' }}>
-                司机室主控制器 · {NOTCH_LABELS[focusedTrain.throttleNotch] ?? 'N'}
-              </span>
-              <span className="tabular-nums" style={{ color: '#4ade80', fontWeight: 600 }}>
-                ATP 限速 {limitKmh} km/h
-              </span>
-            </div>
+          {/* Green Journey Progress Bar */}
+          <div style={{ position: 'relative', height: 4, borderRadius: 99, background: 'rgba(148,163,184,0.2)', marginBottom: 7 }}>
+            <div
+              style={{
+                position: 'absolute',
+                left: 0,
+                top: 0,
+                bottom: 0,
+                width: `${Math.round(progressRatio * 100)}%`,
+                borderRadius: 99,
+                background: '#22c55e',
+                transition: 'width 0.15s linear',
+              }}
+            />
+          </div>
 
-            <div style={{ display: 'flex', gap: 4 }}>
-              {[-5, -4, -3, -2, -1, 0, 1, 2, 3, 4].map((n) => {
-                const isSel = focusedTrain.throttleNotch === n;
-                const label = n === -5 ? 'EB' : n < 0 ? `B${-n}` : n === 0 ? 'N' : `P${n}`;
-                const bg = isSel
-                  ? n === -5
-                    ? '#dc2626'
-                    : n < 0
-                    ? '#ea580c'
-                    : n === 0
-                    ? '#334155'
-                    : '#0284c7'
-                  : 'rgba(15,23,42,0.8)';
-                return (
-                  <button
-                    key={n}
-                    onClick={() => {
-                      if (!engineRef.current) return;
-                      engineRef.current.takeControl(focusedTrain.id, true);
-                      focusedTrain.atoEnabled = false;
-                      focusedTrain.throttleNotch = n;
-                    }}
-                    style={{
-                      flex: 1,
-                      padding: '6px 0',
-                      borderRadius: 7,
-                      fontSize: 11,
-                      fontWeight: 700,
-                      cursor: 'pointer',
-                      background: bg,
-                      color: '#fff',
-                      border: isSel ? '1px solid #f8fafc' : '1px solid rgba(148,163,184,0.18)',
-                    }}
-                  >
-                    {label}
-                  </button>
-                );
-              })}
-            </div>
+          <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: 11, color: '#94a3b8' }}>
+            <span>
+              {focusedTrain.atStationIdx !== null
+                ? `预计 ${Math.max(0, Math.ceil(focusedTrain.dwellTimerSec))}s 后发车`
+                : `距下一站 ${Math.round(distToNextM)} m`}
+            </span>
+            <span>{focusedTrain.trainNumber}次</span>
+          </div>
+        </div>
+      )}
 
-            <div style={{ display: 'flex', gap: 6 }}>
+      {/* Bottom-Center Sleek Playback, Camera & Driver Control Dock */}
+      {viewTab === '3d' && focusedTrain && (
+        <div
+          style={{
+            position: 'fixed',
+            bottom: 14,
+            left: '50%',
+            transform: 'translateX(-50%)',
+            display: 'flex',
+            flexDirection: 'column',
+            alignItems: 'center',
+            gap: 8,
+            zIndex: 36,
+          }}
+        >
+          {/* Compact Driver Master Controller Strip when in Cab or Manual mode */}
+          {(cameraMode === 'cab' || focusedTrain.isPlayerDriven) && (
+            <div
+              className="glass-panel"
+              style={{
+                borderRadius: 14,
+                padding: '8px 12px',
+                display: 'flex',
+                alignItems: 'center',
+                gap: 6,
+              }}
+            >
+              <div style={{ display: 'flex', gap: 3 }}>
+                {[-5, -4, -3, -2, -1, 0, 1, 2, 3, 4].map((n) => {
+                  const isSel = focusedTrain.throttleNotch === n;
+                  const label = n === -5 ? 'EB' : n < 0 ? `B${-n}` : n === 0 ? 'N' : `P${n}`;
+                  const bg = isSel
+                    ? n === -5
+                      ? '#dc2626'
+                      : n < 0
+                      ? '#ea580c'
+                      : n === 0
+                      ? '#334155'
+                      : '#0284c7'
+                    : 'rgba(15,23,42,0.75)';
+                  return (
+                    <button
+                      key={n}
+                      onClick={() => {
+                        if (!engineRef.current) return;
+                        engineRef.current.takeControl(focusedTrain.id, true);
+                        focusedTrain.atoEnabled = false;
+                        focusedTrain.throttleNotch = n;
+                      }}
+                      style={{
+                        width: 28,
+                        padding: '5px 0',
+                        borderRadius: 6,
+                        fontSize: 10,
+                        fontWeight: 700,
+                        cursor: 'pointer',
+                        background: bg,
+                        color: '#fff',
+                        border: isSel ? '1px solid #fff' : '1px solid rgba(148,163,184,0.18)',
+                      }}
+                    >
+                      {label}
+                    </button>
+                  );
+                })}
+              </div>
               <button
                 className={`hud-btn ${focusedTrain.doorState !== 'closed' ? 'warn' : ''}`}
-                style={{ flex: 1, justifyContent: 'center' }}
+                style={{ padding: '5px 9px', fontSize: 11 }}
                 onClick={() => {
                   if (!engineRef.current) return;
                   const ok = engineRef.current.toggleDoorsForTrain(focusedTrain);
-                  if (!ok) showToast('请将列车停稳在站台范围内后再操作车门');
+                  if (!ok) showToast('请停稳在站台内再开关车门');
                 }}
               >
-                <DoorOpen size={13} />
-                {focusedTrain.doorState === 'closed' ? '开门 (D)' : '关门 (D)'}
+                <DoorOpen size={12} />
+                {focusedTrain.doorState === 'closed' ? '开门' : '关门'}
               </button>
               <button
                 className="hud-btn"
+                style={{ padding: '5px 8px', fontSize: 11 }}
                 onClick={() => {
                   ensureAudioOn();
                   audioRef.current?.playHorn();
                 }}
               >
-                <Bell size={13} />
-                鸣笛 (Space)
+                <Bell size={12} />
               </button>
               <button
                 className={`hud-btn ${focusedTrain.headlightHigh ? 'active' : ''}`}
+                style={{ padding: '5px 8px', fontSize: 11 }}
                 onClick={() => {
                   focusedTrain.headlightHigh = !focusedTrain.headlightHigh;
                 }}
               >
-                <Lightbulb size={13} />
-                大灯 (H)
+                <Lightbulb size={12} />
               </button>
               <button
                 className={`hud-btn ${focusedTrain.atoEnabled ? 'active' : ''}`}
+                style={{ padding: '5px 8px', fontSize: 11 }}
                 onClick={() => {
                   focusedTrain.atoEnabled = !focusedTrain.atoEnabled;
                 }}
               >
-                ATO (A)
+                ATO
               </button>
+              <span className="tabular-nums" style={{ fontSize: 11, color: '#4ade80', fontWeight: 700, paddingLeft: 4 }}>
+                限{limitKmh}
+              </span>
             </div>
+          )}
+
+          {/* Camera Sub-view Pills (Passenger / Cab) */}
+          {cameraMode === 'passenger' && (
+            <div className="glass-panel" style={{ display: 'flex', gap: 4, padding: '4px 6px', borderRadius: 99 }}>
+              {(['aisle', 'window', 'door'] as const).map((p) => (
+                <button
+                  key={p}
+                  className={`hud-btn ${passengerPreset === p ? 'active' : ''}`}
+                  style={{ border: 'none', borderRadius: 99, padding: '4px 10px', fontSize: 11 }}
+                  onClick={() => {
+                    setPassengerPreset(p);
+                    if (rendererRef.current) rendererRef.current.passengerPreset = p;
+                  }}
+                >
+                  {p === 'aisle' ? '车厢通道' : p === 'window' ? '靠窗观景' : '车门视角'}
+                </button>
+              ))}
+            </div>
+          )}
+          {cameraMode === 'cab' && (
+            <div className="glass-panel" style={{ display: 'flex', gap: 4, padding: '4px 6px', borderRadius: 99 }}>
+              {(['seat', 'windscreen', 'instruments'] as const).map((p) => (
+                <button
+                  key={p}
+                  className={`hud-btn ${cabPreset === p ? 'active' : ''}`}
+                  style={{ border: 'none', borderRadius: 99, padding: '4px 10px', fontSize: 11 }}
+                  onClick={() => {
+                    setCabPreset(p);
+                    if (rendererRef.current) rendererRef.current.cabPreset = p;
+                  }}
+                >
+                  {p === 'seat' ? '司机座椅' : p === 'windscreen' ? '前挡风视野' : '仪表台特写'}
+                </button>
+              ))}
+            </div>
+          )}
+
+          {/* Main Floating Bottom-Center Dock */}
+          <div className="glass-panel" style={{ display: 'flex', alignItems: 'center', gap: 4, padding: '5px 8px', borderRadius: 14 }}>
+            <button
+              className="hud-btn"
+              style={{ border: 'none', background: 'transparent', padding: '5px 7px' }}
+              onClick={() => {
+                const next = !paused;
+                setPaused(next);
+                if (engineRef.current) engineRef.current.timeScale = next ? 0 : timeScale;
+              }}
+              title={paused ? '继续' : '暂停'}
+            >
+              {paused ? <Play size={14} /> : <Pause size={14} />}
+            </button>
+            <button
+              className="hud-btn tabular-nums"
+              style={{ border: 'none', background: 'transparent', padding: '5px 7px', fontSize: 11 }}
+              onClick={() => {
+                const next = timeScale === 1 ? 3 : 1;
+                setTimeScale(next);
+                setPaused(false);
+                if (engineRef.current) engineRef.current.timeScale = next;
+              }}
+            >
+              {timeScale}×
+            </button>
+            <div style={{ width: 1, height: 18, background: 'rgba(148,163,184,0.2)', margin: '0 2px' }} />
+
+            <button
+              className={`hud-btn ${cameraMode === 'chase' ? 'active' : ''}`}
+              style={{ border: 'none', padding: '5px 9px', fontSize: 11 }}
+              onClick={() => switchCameraMode('chase')}
+            >
+              <Eye size={12} />
+              外部
+            </button>
+            <button
+              className={`hud-btn ${cameraMode === 'passenger' ? 'active' : ''}`}
+              style={{ border: 'none', padding: '5px 9px', fontSize: 11 }}
+              onClick={() => {
+                ensureAudioOn();
+                switchCameraMode('passenger');
+              }}
+            >
+              <User size={12} />
+              乘客
+            </button>
+            <button
+              className={`hud-btn ${cameraMode === 'cab' ? 'warn' : ''}`}
+              style={{ border: 'none', padding: '5px 9px', fontSize: 11 }}
+              onClick={() => {
+                ensureAudioOn();
+                switchCameraMode('cab');
+              }}
+            >
+              <Gauge size={12} />
+              驾驶
+            </button>
+            <button
+              className={`hud-btn ${cameraMode === 'platform' ? 'active' : ''}`}
+              style={{ border: 'none', padding: '5px 9px', fontSize: 11 }}
+              onClick={() => {
+                ensureAudioOn();
+                switchCameraMode('platform');
+              }}
+            >
+              <TrainFront size={12} />
+              站台
+            </button>
+            <button
+              className={`hud-btn ${cameraMode === 'overview' ? 'active' : ''}`}
+              style={{ border: 'none', padding: '5px 9px', fontSize: 11 }}
+              onClick={() => switchCameraMode('overview')}
+            >
+              <Compass size={12} />
+              3D鸟瞰
+            </button>
+
+            <div style={{ width: 1, height: 18, background: 'rgba(148,163,184,0.2)', margin: '0 2px' }} />
+            <button
+              className="hud-btn"
+              style={{ border: 'none', background: 'transparent', padding: '5px 6px' }}
+              onClick={() => skipTrainToStation(-1)}
+              title="跳至上一站进站"
+            >
+              <ChevronLeft size={14} />
+            </button>
+            <button
+              className="hud-btn"
+              style={{ border: 'none', background: 'transparent', padding: '5px 6px' }}
+              onClick={() => skipTrainToStation(1)}
+              title="跳至下一站进站"
+            >
+              <ChevronRight size={14} />
+            </button>
           </div>
-        )}
-      </footer>
+        </div>
+      )}
+
+      {/* Bottom-Right Mini-Map OR Fullscreen Dark-OSM Map */}
+      <NetworkMapPanel
+        dataset={dataset}
+        trains={trains}
+        selectedLineId={selectedLineId}
+        focusedTrainId={focusedTrainId}
+        fullscreen={viewTab === 'map'}
+        onToggleFullscreen={() => setViewTab((v) => (v === 'map' ? '3d' : 'map'))}
+        onSelectLine={(lineId) => setSelectedLineId(lineId)}
+        onBoardTrain={(tid, mode) => boardTrain(tid, mode)}
+        onJumpToStation={(lid, st) => jumpToStation(lid, st)}
+      />
     </div>
   );
 }
