@@ -35,6 +35,7 @@ const YINGXIAN_CONFIG: ShadowboxConfig = {
   badgeDefault: "应县 · 千年榫卯",
   inspectorModalTitle: "Nano Banana 3 · 应县木塔建筑半剖 5 层 RGBA 原图对照",
   seriesLinks: [
+    { href: "/xuankong-3d", label: "恒山悬空寺" },
     { href: "/gusu-3d", label: "姑苏冬雪" },
     { href: "/dunhuang-3d", label: "敦煌飞天" },
     { href: "/diy-lightbox", label: "恐龙木雕灯" },

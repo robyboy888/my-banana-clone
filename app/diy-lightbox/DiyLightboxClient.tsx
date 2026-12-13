@@ -628,6 +628,9 @@ export default function DiyLightboxClient({
             <div className="diy-subtitle">实体文创 / 小学生 DIY 拼装玩具 · 支持 3mm 椴木 SVG 刀路与 A4 模板导出</div>
           </div>
           <span className="diy-tech-pill">连筋防散片构图 · NB3 5层 RGBA</span>
+          <Link href="/xuankong-3d" className="diy-series-link">
+            悬空寺 3D
+          </Link>
           <Link href="/yingxian-3d" className="diy-series-link">
             应县木塔 3D
           </Link>

@@ -90,7 +90,7 @@ export interface FlowVideoSpec {
 }
 
 export interface ShadowboxConfig {
-  themeId: "gusu" | "dunhuang" | "yingxian";
+  themeId: "gusu" | "dunhuang" | "yingxian" | "xuankong";
   sealBadge: string;
   title: string;
   subtitle: string;
@@ -99,7 +99,7 @@ export interface ShadowboxConfig {
   soundOnLabel: string;
   lanternGroupLabel: string;
   ambientToggleLabel: string;
-  ambientKind: "snow" | "gold-dust" | "autumn-leaves";
+  ambientKind: "snow" | "gold-dust" | "autumn-leaves" | "canyon-mist";
   petalKind: "plum" | "lotus" | "ginkgo";
   moodLabels: [string, string];
   defaultMood: number;
@@ -561,6 +561,7 @@ export default function PapercutShadowbox({
     const h = 720;
     const isGoldDust = config.ambientKind === "gold-dust";
     const isAutumn = config.ambientKind === "autumn-leaves";
+    const isCanyonMist = config.ambientKind === "canyon-mist";
     const canvases: Record<PlaneName, HTMLCanvasElement | null> = {
       sky: skyCanvasRef.current,
       mid: midCanvasRef.current,
@@ -580,9 +581,13 @@ export default function PapercutShadowbox({
     const st = particleStateRef.current;
     const counts: Record<PlaneName, number> = isAutumn
       ? { sky: 28, mid: 22, fg: 16 }
+      : isCanyonMist
+      ? { sky: 34, mid: 26, fg: 18 }
       : { sky: 45, mid: 35, fg: 22 };
     const sizes: Record<PlaneName, [number, number]> = isAutumn
       ? { sky: [2.2, 3.8], mid: [3.2, 5.2], fg: [4.2, 6.8] }
+      : isCanyonMist
+      ? { sky: [1.0, 2.2], mid: [2.2, 4.4], fg: [2.8, 5.4] }
       : { sky: [1.1, 2.2], mid: [1.8, 3.2], fg: [2.4, 4.4] };
 
     (["sky", "mid", "fg"] as PlaneName[]).forEach((plane) => {
@@ -592,18 +597,36 @@ export default function PapercutShadowbox({
         r: sizes[plane][0] + Math.random() * (sizes[plane][1] - sizes[plane][0]),
         vy: isGoldDust
           ? -(0.18 + Math.random() * 0.45)
+          : isCanyonMist
+          ? -(0.2 + Math.random() * 0.42)
           : isAutumn
           ? 0.42 + Math.random() * 0.72
           : 0.45 + Math.random() * 0.9,
-        vx: isAutumn ? 0.35 + Math.random() * 0.55 : -0.35 + Math.random() * 0.7,
+        vx: isAutumn
+          ? 0.35 + Math.random() * 0.55
+          : isCanyonMist
+          ? 0.16 + Math.random() * 0.44
+          : -0.35 + Math.random() * 0.7,
         rot: Math.random() * Math.PI * 2,
         vrot: (Math.random() - 0.5) * 0.05,
         phase: Math.random() * Math.PI * 2,
-        alpha: isAutumn ? 0.55 + Math.random() * 0.38 : 0.35 + Math.random() * 0.55,
+        alpha: isAutumn
+          ? 0.55 + Math.random() * 0.38
+          : isCanyonMist
+          ? idx % 3 === 0
+            ? 0.18 + Math.random() * 0.16
+            : 0.4 + Math.random() * 0.45
+          : 0.35 + Math.random() * 0.55,
         tint: isGoldDust
           ? idx % 5 === 0
             ? "118, 224, 212"
             : "255, 220, 138"
+          : isCanyonMist
+          ? idx % 3 === 0
+            ? "214, 236, 246"
+            : idx % 3 === 1
+            ? "255, 222, 146"
+            : "126, 224, 214"
           : isAutumn
           ? idx % 3 === 0
             ? "209, 76, 58"
@@ -654,20 +677,29 @@ export default function PapercutShadowbox({
             p.rot += p.vrot;
             p.x += p.vx + Math.sin(p.phase) * 0.38;
             p.y += p.vy;
-            if (isGoldDust) {
-              if (p.y < -10) {
-                p.y = h + 10;
+            if (isGoldDust || isCanyonMist) {
+              if (p.y < -18) {
+                p.y = h + 18;
                 p.x = Math.random() * w;
               }
             } else if (p.y > h + 12) {
               p.y = -10;
               p.x = Math.random() * w;
             }
-            if (p.x < -12) p.x = w + 12;
-            if (p.x > w + 12) p.x = -12;
-            const twinkle = isGoldDust ? 0.65 + 0.35 * Math.sin(p.phase * 1.8) : 1;
-            ctx.fillStyle = `rgba(${p.tint}, ${(p.alpha * twinkle).toFixed(2)})`;
-            if (isAutumn) {
+            if (p.x < -18) p.x = w + 18;
+            if (p.x > w + 18) p.x = -18;
+            const twinkle = isGoldDust || isCanyonMist ? 0.65 + 0.35 * Math.sin(p.phase * 1.8) : 1;
+            if (isCanyonMist && p.tint === "214, 236, 246" && plane !== "sky") {
+              const puffR = p.r * 5.2;
+              const grad = ctx.createRadialGradient(p.x, p.y, 0, p.x, p.y, puffR);
+              grad.addColorStop(0, `rgba(${p.tint}, ${(p.alpha * twinkle).toFixed(2)})`);
+              grad.addColorStop(1, `rgba(${p.tint}, 0)`);
+              ctx.fillStyle = grad;
+              ctx.beginPath();
+              ctx.arc(p.x, p.y, puffR, 0, Math.PI * 2);
+              ctx.fill();
+            } else if (isAutumn) {
+              ctx.fillStyle = `rgba(${p.tint}, ${(p.alpha * twinkle).toFixed(2)})`;
               ctx.save();
               ctx.translate(p.x, p.y);
               ctx.rotate(p.rot);
@@ -676,6 +708,7 @@ export default function PapercutShadowbox({
               ctx.fill();
               ctx.restore();
             } else {
+              ctx.fillStyle = `rgba(${p.tint}, ${(p.alpha * twinkle).toFixed(2)})`;
               ctx.beginPath();
               ctx.arc(p.x, p.y, p.r, 0, Math.PI * 2);
               ctx.fill();
