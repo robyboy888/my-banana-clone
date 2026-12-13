@@ -31,6 +31,7 @@ const GUSU_CONFIG: ShadowboxConfig = {
   badgeDefault: "冬至 · 岁朝清供",
   inspectorModalTitle: "Nano Banana 3 · 原生 RGBA 拆层透视对照",
   seriesLinks: [
+    { href: "/tulou-3d", label: "福建土楼" },
     { href: "/xuankong-3d", label: "恒山悬空寺" },
     { href: "/dunhuang-3d", label: "敦煌飞天" },
     { href: "/yingxian-3d", label: "应县木塔" },

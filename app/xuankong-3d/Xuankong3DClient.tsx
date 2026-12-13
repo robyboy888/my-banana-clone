@@ -35,6 +35,7 @@ const XUANKONG_CONFIG: ShadowboxConfig = {
   badgeDefault: "恒山 · 悬空奇构",
   inspectorModalTitle: "Nano Banana 3 · 恒山悬空寺 5 层崖壁力学 RGBA 原图对照",
   seriesLinks: [
+    { href: "/tulou-3d", label: "福建土楼" },
     { href: "/yingxian-3d", label: "应县木塔" },
     { href: "/gusu-3d", label: "姑苏冬雪" },
     { href: "/dunhuang-3d", label: "敦煌飞天" },

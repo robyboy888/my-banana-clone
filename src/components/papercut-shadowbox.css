@@ -1069,6 +1069,55 @@
   box-shadow: 0 0 8px #6ee7d8;
 }
 
+.gusu-shell[data-theme="tulou"] {
+  --gold: #eab96e;
+  --gold-bright: #ffe6b8;
+  --vermilion: #a83c2a;
+  --border-subtle: rgba(234, 185, 110, 0.24);
+  --border-gold: rgba(234, 185, 110, 0.56);
+  background: radial-gradient(circle at 50% 42%, #172329 0%, #0d141b 65%, #05080c 100%);
+}
+
+.gusu-shell[data-theme="tulou"] .gusu-seal-mark {
+  background: linear-gradient(135deg, #9d3c28, #5c1e14);
+  border-color: rgba(255, 224, 166, 0.65);
+  box-shadow: 0 4px 18px rgba(157, 60, 40, 0.48);
+  color: #ffefe2;
+}
+
+.gusu-shell[data-theme="tulou"] .gusu-ambient-halo {
+  background: radial-gradient(
+    circle at 50% 48%,
+    rgba(235, 162, 72, 0.23),
+    rgba(64, 148, 112, 0.14) 55%,
+    transparent 76%
+  );
+}
+
+.gusu-shell[data-theme="tulou"] .gusu-box-backplate {
+  background: linear-gradient(145deg, #241914, #0d0a09);
+  border-color: rgba(234, 185, 110, 0.48);
+}
+
+.gusu-shell[data-theme="tulou"] .gusu-box-wall {
+  background: linear-gradient(90deg, #4f2a18, #24140d 50%, #4f2a18);
+  border-color: rgba(234, 185, 110, 0.36);
+}
+
+.gusu-shell[data-theme="tulou"] .gusu-wall-top,
+.gusu-shell[data-theme="tulou"] .gusu-wall-bottom {
+  background: linear-gradient(180deg, #412114, #170d08);
+}
+
+.gusu-shell[data-theme="tulou"] .gusu-dock-btn.active {
+  background: linear-gradient(135deg, rgba(168, 60, 42, 0.94), rgba(96, 30, 20, 0.96));
+}
+
+.gusu-shell[data-theme="tulou"] .gusu-hud-chip .dot {
+  background: #6ee7b7;
+  box-shadow: 0 0 8px #6ee7b7;
+}
+
 .gusu-series-pills {
   display: inline-flex;
   align-items: center;

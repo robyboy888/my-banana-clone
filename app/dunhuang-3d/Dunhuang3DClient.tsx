@@ -31,6 +31,7 @@ const DUNHUANG_CONFIG: ShadowboxConfig = {
   badgeDefault: "敦煌 · 飞天献瑞",
   inspectorModalTitle: "Nano Banana 3 · 敦煌原生 RGBA 拆层透视对照",
   seriesLinks: [
+    { href: "/tulou-3d", label: "福建土楼" },
     { href: "/xuankong-3d", label: "恒山悬空寺" },
     { href: "/gusu-3d", label: "姑苏冬雪" },
     { href: "/yingxian-3d", label: "应县木塔" },

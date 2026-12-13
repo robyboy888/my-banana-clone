@@ -92,6 +92,12 @@ export default async function Page() {
                             XUANKONG 3D
                         </Link>
                         <Link 
+                            href="/tulou-3d" 
+                            className="hidden md:inline-flex text-[10px] font-black tracking-widest uppercase px-3 sm:px-5 py-2 rounded-full bg-[#b4682b]/95 text-[#fff1db] hover:bg-[#eab96e] hover:text-[#0f1115] transition-all shadow-sm"
+                        >
+                            TULOU 3D
+                        </Link>
+                        <Link 
                             href="/beijing-metro" 
                             className="hidden md:inline-flex text-[10px] font-black tracking-widest uppercase px-3 sm:px-5 py-2 rounded-full bg-gradient-to-r from-[#c8102e] to-[#0065b3] text-white hover:from-[#3fc1c0] hover:to-[#3fc1c0] hover:text-[#0f1115] transition-all shadow-sm"
                         >
@@ -132,6 +138,9 @@ export default async function Page() {
                     </Link>
                     <Link href="/xuankong-3d" className="shrink-0 text-[10px] font-black tracking-widest uppercase px-3 py-2 rounded-full bg-[#a8422b]/95 text-[#ffece6]">
                         XUANKONG 3D
+                    </Link>
+                    <Link href="/tulou-3d" className="shrink-0 text-[10px] font-black tracking-widest uppercase px-3 py-2 rounded-full bg-[#b4682b]/95 text-[#fff1db]">
+                        TULOU 3D
                     </Link>
                     <Link href="/beijing-metro" className="shrink-0 text-[10px] font-black tracking-widest uppercase px-3 py-2 rounded-full bg-gradient-to-r from-[#c8102e] to-[#0065b3] text-white">
                         BEIJING METRO 1:1

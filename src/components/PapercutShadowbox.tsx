@@ -90,7 +90,7 @@ export interface FlowVideoSpec {
 }
 
 export interface ShadowboxConfig {
-  themeId: "gusu" | "dunhuang" | "yingxian" | "xuankong";
+  themeId: "gusu" | "dunhuang" | "yingxian" | "xuankong" | "tulou";
   sealBadge: string;
   title: string;
   subtitle: string;
