@@ -1,0 +1,9 @@
+#webHome,#webCaption{position:fixed;z-index:55;font:500 clamp(12px,1.08vw,21px) "Microsoft Yahei",sans-serif;background:#10202eea;border:1px solid #d5a96188;color:#ffebc4;line-height:1.5;padding:.45em 1em;border-radius:2em;pointer-events:auto;text-decoration:none}
+#webHome{left:1.25%;bottom:1.6%;opacity:.68}#webHome:hover{opacity:1}
+#webCaption{left:50%;transform:translateX(-50%);bottom:13%;font-size:clamp(14px,1.28vw,24px);pointer-events:none;white-space:nowrap}
+#webCaption:empty,#webCaption[hidden]{display:none}
+main section h1{font-family:KaiTi,STKaiti,serif;letter-spacing:.07em;color:#ffe4ab;text-shadow:0 3px 20px #35132188}
+main section button,main section a,main nav button,main nav a{border-radius:2em}
+#chapters{display:none!important}
+body{overscroll-behavior:none}button:focus-visible,a:focus-visible{outline:2px solid #ffe484;outline-offset:4px}
+

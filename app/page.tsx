@@ -29,7 +29,7 @@ export default async function Page() {
             
             {/* 1. 顶部导航栏 (采用深灰色 bg-[#1a1c20] 与下方极黑区分) */}
             <header className="sticky top-0 z-[60] w-full border-b border-white/5 bg-[#1a1c20]/95 backdrop-blur-md">
-                <div className="max-w-[1600px] mx-auto px-8 h-16 flex items-center justify-between">
+                <div className="max-w-[1600px] mx-auto px-8 min-h-16 py-2 flex items-center justify-between">
                     {/* 左侧 Logo */}
                     <div className="flex items-center gap-3">
                         <div className="w-8 h-8 bg-[#3fc1c0] rounded-lg flex items-center justify-center shadow-lg shadow-[#3fc1c0]/20">
@@ -98,6 +98,12 @@ export default async function Page() {
                             TULOU 3D
                         </Link>
                         <Link 
+                            href="/shuangdengdu-3d" 
+                            className="hidden md:inline-flex whitespace-nowrap text-xs font-black tracking-widest uppercase px-3 sm:px-5 py-2 rounded-full bg-[#973f31]/95 text-[#ffe3ad] hover:bg-[#eab96e] hover:text-[#0f1115] transition-all shadow-sm"
+                        >
+                            双灯渡 3D
+                        </Link>
+                        <Link 
                             href="/beijing-metro" 
                             className="hidden md:inline-flex text-[10px] font-black tracking-widest uppercase px-3 sm:px-5 py-2 rounded-full bg-gradient-to-r from-[#c8102e] to-[#0065b3] text-white hover:from-[#3fc1c0] hover:to-[#3fc1c0] hover:text-[#0f1115] transition-all shadow-sm"
                         >
@@ -141,6 +147,9 @@ export default async function Page() {
                     </Link>
                     <Link href="/tulou-3d" className="shrink-0 text-[10px] font-black tracking-widest uppercase px-3 py-2 rounded-full bg-[#b4682b]/95 text-[#fff1db]">
                         TULOU 3D
+                    </Link>
+                    <Link href="/shuangdengdu-3d" className="shrink-0 whitespace-nowrap text-xs font-black tracking-widest uppercase px-3 py-2 rounded-full bg-[#973f31]/95 text-[#ffe3ad]">
+                        双灯渡 3D
                     </Link>
                     <Link href="/beijing-metro" className="shrink-0 text-[10px] font-black tracking-widest uppercase px-3 py-2 rounded-full bg-gradient-to-r from-[#c8102e] to-[#0065b3] text-white">
                         BEIJING METRO 1:1
