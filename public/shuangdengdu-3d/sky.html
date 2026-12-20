@@ -329,14 +329,14 @@ function smallActor(i){
  let dt=Math.max(.001,Math.min(.07,t-last));last=t
  let run=p.walk??+!!p.walking,h=p.height??p.h??0,use=p.action?1:Math.sin((p.grip||0)*PI)
  r.animate({x:p.x,z:p.z,h:0,phase:p.phase||0,run,yaw:p.turn??p.face??0,look:(i?-1:1)*.25,land:p.land||0,use,emotion:[.33,0,use*.42,0,0]},t,dt)
- let talk=parent.lip(i),hear=parent.lip(1-i)
+ let talk=lip(i),hear=lip(1-i)
   r.jaw.rotation.x=.052+talk*.34
   r.mouth.scale.set(.103+.016*talk,.038+.066*talk,.026)
   r.head.rotation.x+=.046*talk+.037*hear*sin(t*4)
   r.head.rotation.y+=(i?-1:1)*.15*hear
   r.charm.rotation.z=.15*sin(t*3)+run*.18*sin(t*9)
   for(let a of r.limbs){a.brow.position.y+=talk*.023;a.tip.rotation.x+=talk*.035}
-  let watching=parent.speaker()===1-i?1:0
+  let watching=speaker()===1-i?1:0
   r.head.rotation.z+=(i?1:-1)*(.044*watching+.026*sin(t*1.8+i))
   r.head.rotation.x+=.025*sin(2.3*t+i)+watching*.043*sin(t*5)
   r.chest.rotation.z=.018*sin(t*2.4+i)
