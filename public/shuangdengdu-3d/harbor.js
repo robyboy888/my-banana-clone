@@ -49,5 +49,5 @@ function webPause(b){
 }
 function webSound(m){webMuted=m;webSpeech.muted=m}
 const webHome=document.createElement('a')
-webHome.href='index.html';webHome.textContent='‹　九章总览';webHome.id='webHome';document.body.append(webHome)
+webHome.href='index.html';webHome.textContent='‹　十章总览';webHome.id='webHome';document.body.append(webHome)
 

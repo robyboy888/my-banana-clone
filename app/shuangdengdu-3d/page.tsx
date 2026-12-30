@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 
-const title = "双灯渡 · 九章同行 | Banana Clone";
-const description = "和赤兔、青兔一起乘纸船穿过灯市，走进雨夜茶楼，乘纸鸢飞越长安。九章 3D 合作冒险，支持电脑键盘单人游玩和本地双人。";
+const title = "双灯渡 · 十章同行 | Banana Clone";
+const description = "和赤兔、青兔一起乘纸船穿过灯市，走进雨夜茶楼，乘纸鸢飞越长安，再潜入海上浮城，点亮潮安城的灯市。十章 3D 合作冒险，支持电脑键盘单人游玩和本地双人。";
 const path = "/shuangdengdu-3d";
 
 export const metadata: Metadata = {
@@ -17,7 +17,7 @@ export const metadata: Metadata = {
 export default function ShuangdengduPage() {
   return (
     <iframe
-      title="双灯渡 · 九章同行"
+      title="双灯渡 · 十章同行"
       src="/shuangdengdu-3d/index.html"
       allow="autoplay; fullscreen"
       allowFullScreen
